@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Booking confirmed — Lumivo</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23141517'/><text x='50%' y='66%' text-anchor='middle' font-family='Georgia' font-weight='700' font-size='38' fill='%23FF6A2B'>L</text></svg>" />
+  <meta name="theme-color" content="#141517" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .ty{min-height:100dvh;display:grid;place-items:center;padding:40px 16px;background:radial-gradient(800px 500px at 50% 0%,rgba(255,106,43,.14),transparent 65%)}
+    .ty-card{position:relative;width:min(540px,100%);background:linear-gradient(180deg,#2A2D31,#1C1E21);border:1px solid rgba(255,106,43,.3);border-radius:28px;padding:44px 32px 32px;box-shadow:0 50px 120px rgba(0,0,0,.7);animation:pop .6s var(--ease)}
+    .ty-card h1{font-size:clamp(40px,8vw,58px)}
+    .ty-card .summary{margin:24px 0}
+    .next{display:grid;gap:14px;margin:0 0 28px;list-style:none;color:var(--muted);font-size:15.5px;counter-reset:n}
+    .next li{counter-increment:n;padding-left:36px;position:relative}
+    .next li::before{content:counter(n);position:absolute;left:0;top:0;font-family:var(--serif);font-style:italic;font-size:22px;line-height:1.1;color:var(--gold)}
+    .next b{color:var(--text);font-weight:600}
+    .ty-card .btn{margin-top:10px}
+  </style>
+</head>
+<body>
+  <main class="ty">
+    <div class="ty-card">
+      <p class="eyebrow hand"><span class="live"></span><span class="hand-t">You're booked</span></p>
+      <h1>Got it, <em class="gold-text" id="tyName">friend</em>.</h1>
+      <p class="muted" style="margin-top:10px" id="tyText">Thanks for booking. You'll get a WhatsApp message from us shortly with the call link.</p>
+      <div class="summary" id="tySummary" hidden></div>
+      <ul class="next">
+        <li><b>Within an hour:</b> slot confirmation + payment details on WhatsApp</li>
+        <li><b>Before the call:</b> send your logo, photos, or a website you like (if you have them)</li>
+        <li><b>On the call:</b> your plan, a fixed price and a rough homepage idea</li>
+      </ul>
+      <a class="btn btn-gold btn-lg w100" id="tyWa" target="_blank" rel="noopener">Message us on WhatsApp</a>
+      <a class="btn btn-ghost w100" href="index.html">Back to the site</a>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script>
+    (function () {
+      let b = {};
+      try { b = JSON.parse(localStorage.getItem("ss_booking") || "{}"); } catch (e) {}
+      if (b.name) document.getElementById("tyName").textContent = b.name.split(" ")[0];
+      if (b.tier) {
+        const s = document.getElementById("tySummary");
+        const when = b.date ? new Date(b.date).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }) + ", " + b.time : "";
+        s.innerHTML = `<div><span>Consult</span><b>${b.tier}</b></div>` + (when ? `<div><span>When</span><b>${when}</b></div>` : "") + `<div><span>Fee</span><b>₹${b.amount}</b></div>`;
+        s.hidden = false;
+      }
+      const msg = `Hi ${CONFIG.brand}! I'd like to book the ${b.tier || "consult"}${b.time ? " for " + new Date(b.date).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) + ", " + b.time : ""}. My name is ${b.name || ""}.`;
+      document.getElementById("tyWa").href = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`;
+
+      const viaWa = new URLSearchParams(location.search).get("via") === "wa";
+      if (viaWa) {
+        const btn = document.getElementById("tyWa");
+        let waMsg = null, sent = "1";
+        try { waMsg = localStorage.getItem("ss_wa_msg"); sent = sessionStorage.getItem("ss_wa_sent"); } catch (e) {}
+        document.querySelector(".ty-card .hand-t").textContent = "One last tap";
+        document.getElementById("tyText").textContent = "We're opening WhatsApp with your booking. Just hit send and we'll confirm your slot. If WhatsApp didn't open, tap the green button below.";
+        btn.textContent = "Send my booking on WhatsApp";
+        btn.className = "btn btn-wa btn-lg w100";
+        btn.target = "_self";
+        if (waMsg) btn.href = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(waMsg)}`;
+        // Open WhatsApp automatically once (not again if they come back with the back button)
+        if (!sent) {
+          try { sessionStorage.setItem("ss_wa_sent", "1"); } catch (e) {}
+          setTimeout(() => { location.href = btn.href; }, 1200);
+        }
+      }
+
+      // Meta Pixel: fire Purchase once per booking so ads optimise for paying customers
+      if (CONFIG.metaPixelId) {
+        !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+        fbq("init", CONFIG.metaPixelId);
+        fbq("track", "PageView");
+        const key = "ss_purchase_fired_" + (b.date || "") + (b.time || "") + (b.phone || "");
+        let fired = false;
+        try { fired = !!localStorage.getItem(key); } catch (e) {}
+        if (!fired && b.tier) {
+          if (viaWa) fbq("track", "Schedule", { value: b.amount || 0, currency: "INR", content_name: b.tier });
+          else { fbq("track", "Purchase", { value: b.amount || 0, currency: "INR", content_name: b.tier }); fbq("track", "Schedule"); }
+          try { localStorage.setItem(key, "1"); } catch (e) {}
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

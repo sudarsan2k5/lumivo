@@ -1,0 +1,22 @@
+# Netlify config: static site, no build step.
+[build]
+  publish = "."
+
+# config.js holds prices and settings: always fetch the latest copy after an edit
+[[headers]]
+  for = "/config.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "SAMEORIGIN"
+
+# Never index the post-booking page
+[[headers]]
+  for = "/thank-you.html"
+  [headers.values]
+    X-Robots-Tag = "noindex"
